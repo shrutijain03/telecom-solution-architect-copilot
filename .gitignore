@@ -7,17 +7,10 @@ __pycache__/
 .Python
 *.egg-info/
 
-# Vector DB — never commit (you are using Pinecone ✅)
-tmforum_db/
-chroma_db/
-*.sqlite3
-*.bin
-
 # Secrets
 .env
 secrets.toml
 .streamlit/secrets.toml
 
-# OS
-.DS_Store
-Thumbs.db
+# Local backup
+ingest_backup.py

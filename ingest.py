@@ -34,7 +34,13 @@ from config import (
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 60
 MAX_CHARS_URL = 20000
-PDF_FOLDERS = ["Architecture", "ETOM", "SID", "TMF_APIs"]
+PDF_FOLDERS = [
+    "Architecture",
+    "ETOM",
+    "SID",
+    "SID extra",
+    "TMF_APIs"
+]
 
 HEADERS = {
     "User-Agent": (
@@ -48,7 +54,11 @@ HEADERS = {
 # ── Load Web ─────────────────────────────────────────────────────────
 def fetch_url(url):
     try:
-        resp = requests.get(url, timeout=15, verify=False, headers=HEADERS)
+        resp = requests.get(
+    url,
+    timeout=15,
+    headers=HEADERS
+)
         resp.raise_for_status()
         soup = BeautifulSoup(resp.text, "html.parser")
 
@@ -83,57 +93,78 @@ def load_web_documents():
 
 
 # ── Load PDFs ─────────────────────────────────────────────────────────
+
 def load_pdf_documents():
     """
-    Loads every PDF in PDF_FOLDERS. Each PAGE becomes its own Document
-    (not just the last page) — this was the bug: append() was previously
-    outside the loops, so only one page total ever made it into Pinecone.
+    Recursively loads PDFs from all configured telecom folders.
+    Preserves domain, file path and page number as metadata.
     """
     documents = []
+
     if not ENABLE_PDF:
         return documents
 
     print("\n📄 Loading PDFs...")
 
+    PDF_BASE_DIR = r"C:\Users\Shruti Jain\OneDrive\Documents\GitHub\telecom-knowledge-base"
+
     for folder in PDF_FOLDERS:
-        if not os.path.exists(folder):
-            print(f"⚠️  Folder not found: {folder}")
+        folder_path = os.path.join(PDF_BASE_DIR, folder)
+
+        if not os.path.isdir(folder_path):
+            print(f"⚠️ Folder not found: {folder}")
             continue
+        pdf_count = 0
 
-        for file in os.listdir(folder):
-            if not file.endswith(".pdf"):
-                continue
+        for root, dirs, files in os.walk(folder_path):
+            for file in files:
+                if not file.lower().endswith(".pdf"):
+                    continue
 
-            path = os.path.join(folder, file)
+                path = os.path.join(root, file)
+                relative_path = os.path.relpath(path, PDF_BASE_DIR)
 
-            try:
-                loader = PyPDFLoader(path)
-                pages = loader.load()
-            except Exception as e:
-                print(f"❌ {file}: failed to load — {e}")
-                continue
+                try:
+                    loader = PyPDFLoader(path)
+                    pages = loader.load()
+                except Exception as e:
+                    print(f"❌ {relative_path}: {e}")
+                    continue
 
-            pages_kept = 0
-            for page in pages:
-                text = page.page_content
-                text = re.sub(r"\s+", " ", text)
-                text = text.strip()
+                pages_kept = 0
 
-                if len(text) < 50:
-                    continue   # skip near-empty pages
+                for page_number, page in enumerate(pages, start=1):
+                    text = re.sub(r"\s+", " ", page.page_content)
+                    text = text.strip()
 
-                documents.append(
-                    Document(
-                        page_content=text,
-                        metadata={"file_name": file, "source": "pdf"}
+                    if len(text) < 50:
+                        continue
+
+                    documents.append(
+                        Document(
+                            page_content=text,
+                            metadata={
+                                "file_name": file,
+                                "source": "pdf",
+                                "domain": folder,
+                                "file_path": relative_path,
+                                "page": page_number
+                            }
+                        )
                     )
-                )
-                pages_kept += 1
 
-            print(f"✅ {file} ({pages_kept}/{len(pages)} pages kept)")
+                    pages_kept += 1
+
+                pdf_count += 1
+
+                print(
+                    f"✅ {relative_path} "
+                    f"({pages_kept}/{len(pages)} pages kept)"
+                )
+
+        print(f"📚 {folder}: {pdf_count} PDFs processed")
 
     return documents
-
 
 # ── Split ─────────────────────────────────────────────────────────────
 def split_documents(documents):

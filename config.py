@@ -28,5 +28,14 @@ WEB_SOURCES = [
     "https://www.servicenow.com/docs",
 ]
 
-PINECONE_API_KEY = "pcsk_3keAtS_Rq93c29chSeB1yL8ja1RWjAKvNPWYsVBsJ5QVqJeY5ehHBYAPLSJ5YedWUfXAL2"
-PINECONE_INDEX_NAME = "telecom-copilot"
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+PINECONE_API_KEY = os.getenv("PINECONE_API_KEY")
+
+if not PINECONE_API_KEY:
+    raise ValueError("PINECONE_API_KEY is not configured")
+
+PINECONE_INDEX_NAME = "telecom-solution-architect-copilot"
