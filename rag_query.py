@@ -1,51 +1,55 @@
+
 """
 rag_query.py
-────────────
+-------------
 Test retrieval from Pinecone
 """
 
-from pinecone import Pinecone
 from langchain_pinecone import PineconeVectorStore
 from langchain_community.embeddings import HuggingFaceEmbeddings
 
 from config import PINECONE_API_KEY, PINECONE_INDEX_NAME
 
-
-# ── Load embeddings ─────────────────────────────────────────────────────────
+# Load embeddings
 embeddings = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
 
-# ── Connect Pinecone ────────────────────────────────────────────────────────
-pc = Pinecone(api_key=PINECONE_API_KEY)
-
+# Connect to Pinecone
 vectordb = PineconeVectorStore(
     index_name=PINECONE_INDEX_NAME,
     embedding=embeddings
 )
 
-retriever = vectordb.as_retriever(search_kwargs={"k": 4})
+retriever = vectordb.as_retriever(
+    search_kwargs={"k": 4}
+)
 
 
-# ── Test query ──────────────────────────────────────────────────────────────
-query = "Which eTOM process handles Service Problem Management?"
+# ── Test multiple queries ──────────────────────────────
 
-docs = retriever.invoke(query)
+queries = [
+    "Which eTOM process handles Service Problem Management?",
+    "Explain the eTOM Problem Management process.",
+    "What are the processes responsible for identifying, managing and resolving service problems in telecom?",
+    "Explain Service Problem Management, Problem Handling, and Resource Trouble Management in the eTOM framework."
+]
 
-print(f"\nQUESTION:\n{query}\n")
+for query in queries:
 
-for i, doc in enumerate(docs, 1):
-    print(f"--- Result {i} ---")
+    print("\n" + "=" * 80)
+    print(f"QUESTION: {query}")
+    print("=" * 80)
 
-    source = doc.metadata.get("source")
-    file_name = doc.metadata.get("file_name")
-    url = doc.metadata.get("url")
+    docs = retriever.invoke(query)
 
-    print(f"Source: {source}")
-    if file_name:
-        print(f"File: {file_name}")
-    if url:
-        print(f"URL: {url}")
+    for i, doc in enumerate(docs, 1):
 
-    print(doc.page_content[:500])
-    print()
+        metadata = doc.metadata
+
+        print(f"\n--- Result {i} ---")
+        print(f"Domain: {metadata.get('domain', 'N/A')}")
+        print(f"File: {metadata.get('file_name', 'N/A')}")
+        print(f"Page: {metadata.get('page', 'N/A')}")
+        print(doc.page_content[:1200])
+
