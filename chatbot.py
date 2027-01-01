@@ -118,28 +118,51 @@ def load_db():
     )
     return vector_store
 
-vectordb  = load_db()
-retriever = vectordb.as_retriever(search_kwargs={"k": 3})
+vectordb = load_db()
+
+def get_retriever(domain="Auto"):
+    search_kwargs = {"k": 6}
+
+    if domain != "Auto":
+        search_kwargs["filter"] = {"domain": domain}
+
+    return vectordb.as_retriever(search_kwargs=search_kwargs)
 
 @st.cache_data(ttl=300)
-def cached_context(question: str):
-    return get_context(question)
+def cached_context(question: str, domain="Auto"):
+    return get_context(question, domain)
 
-def get_context(question: str) -> tuple[str, list[str]]:
+def get_context(question: str, domain="Auto") -> tuple[str, list[str]]:
+    retriever = get_retriever(domain)
     docs = retriever.invoke(question)
 
     if not docs:
         return "", []
 
-    top_docs = docs[:3]
-    context = "\n\n".join(d.page_content for d in top_docs)
-
+    context_parts = []
     sources = []
-    for d in top_docs:
-        if d.metadata.get("url"):
-            sources.append(d.metadata["url"])
-        elif d.metadata.get("file_name"):
-            sources.append(f"PDF: {d.metadata['file_name']}")
+
+    for d in docs[:6]:
+        content = d.page_content.strip()
+
+        if content:
+            context_parts.append(content)
+
+        metadata = d.metadata
+
+        if metadata.get("url"):
+            sources.append(metadata["url"])
+
+        elif metadata.get("file_name"):
+            page = metadata.get("page")
+            source = f"PDF: {metadata['file_name']}"
+
+            if page is not None:
+                source += f" (Page {page})"
+
+            sources.append(source)
+
+    context = "\n\n".join(context_parts)
 
     return context, list(dict.fromkeys(sources))
 
@@ -391,7 +414,7 @@ if question:
     typing = st.empty()
     typing.markdown(f"🔍 Searching knowledge base · Domain: **{domain}**")
 
-    context, rag_sources = cached_context(question)
+    context, rag_sources = cached_context(question, domain)
 
     typing.markdown("🧠 Structuring answer with Groq...")
 
@@ -443,7 +466,8 @@ for i, (role, msg, ts) in enumerate(chat):
                     None
                 )
                 if prev_q:
-                    regen_context, regen_sources = cached_context(prev_q)
+                    regen_domain = domain_filter if domain_filter != "Auto" else detect_domain(prev_q)
+                    regen_context, regen_sources = cached_context(prev_q, regen_domain)
                     kw_sources   = get_reference_urls(prev_q)
                     all_regen_sources = list(dict.fromkeys(regen_sources + kw_sources))
                     new_answer   = generate_answer(prev_q, regen_context, chat[:i])

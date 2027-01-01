@@ -23,9 +23,14 @@ WEB_SOURCES = [
 
     # ── OSS/BSS Architecture ────────────────────────────────────────────
 
-    # ── ServiceNow Telecom (TMT) ────────────────────────────────────────
-    "https://www.servicenow.com/docs/r/telecom-network-inventory/telecommunications-network-inventory/telecom-network-inventory.html",
-    "https://www.servicenow.com/docs",
+    # --- ServiceNow Telecom Documentation ---
+"https://www.servicenow.com/docs/r/telecom-network-inventory/telecommunications-network-inventory/telecom-network-inventory.html",
+
+"https://www.servicenow.com/docs/r/telecom-network-inventory/telecommunications-network-inventory/exploring-telecommunicatons-network-inventory.html",
+
+"https://www.servicenow.com/docs/r/telecom-network-inventory/telecommunications-network-inventory/uses-for-network-inventory-data.html",
+
+"https://www.servicenow.com/docs/r/telecom-service-ops/telecommunications-service-operations-management/tsom-visibility.html",
 ]
 
 import os
