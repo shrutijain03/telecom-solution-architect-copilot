@@ -8,10 +8,32 @@ Telecom Solution Architect Co-Pilot
 """
 import streamlit as st
 import os
+from dotenv import load_dotenv
 
-# ✅ Load from Streamlit secrets FIRST
-PINECONE_API_KEY = st.secrets["PINECONE_API_KEY"]
-PINECONE_INDEX_NAME = "telecom-copilot"   # same as ingest.py
+load_dotenv()
+
+def get_api_key(key_name):
+    # Check local .env first
+    value = os.getenv(key_name)
+    if value:
+        return value
+
+    # Check Streamlit Cloud secrets
+    try:
+        return st.secrets.get(key_name)
+    except Exception:
+        return None
+
+PINECONE_API_KEY = get_api_key("PINECONE_API_KEY")
+GROQ_API_KEY = get_api_key("GROQ_API_KEY")
+
+if not PINECONE_API_KEY:
+    raise ValueError("PINECONE_API_KEY is missing")
+
+if not GROQ_API_KEY:
+    raise ValueError("GROQ_API_KEY is missing")
+
+PINECONE_INDEX_NAME = "telecom-solution-architect-copilot"
 
 # ✅ Then set environment
 os.environ["PINECONE_API_KEY"] = PINECONE_API_KEY
@@ -24,8 +46,8 @@ from zoneinfo import ZoneInfo
 import uuid
 
 # ── Groq client ──────────────────────────────────────────────────────────────
-client = Groq(api_key=st.secrets["GROQ_API_KEY"])
-GROQ_MODEL = "llama-3.1-8b-instant"
+client = Groq(api_key=GROQ_API_KEY)
+GROQ_MODEL = "openai/gpt-oss-20b"
 
 # ── URL reference map (for citing sources in replies) ────────────────────────
 DOMAIN_URLS = {
